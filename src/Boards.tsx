@@ -5,22 +5,14 @@ import { CSS } from '@dnd-kit/utilities';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiError } from './api.ts';
-import { Menu } from './Menu.tsx';
-import { LANGUAGES, setLang, useLang, useT } from './i18n.ts';
-import { getTheme, setTheme } from './theme.ts';
-import { TodayLink } from './TodayLink.tsx';
+import { useT } from './i18n.ts';
+import { TopBar, useSettingsMenu } from './TopBar.tsx';
 import type { Board } from './types.ts';
 import { newId, onReturn, positionAt, STEP } from './util.ts';
 
-interface Props {
-  onLogout: () => void;
-  onLogoutAll: () => void;
-}
-
-export function Boards({ onLogout, onLogoutAll }: Props) {
+export function Boards() {
   const t = useT();
-  const lang = useLang((s) => s.lang);
-  const [theme, setThemeState] = useState(getTheme());
+  const settings = useSettingsMenu();
   const [boards, setBoards] = useState<Board[] | null>(null);
   const [title, setTitle] = useState('');
   /** A message key rather than ready text: after a language change the error is translated too. */
@@ -101,70 +93,41 @@ export function Boards({ onLogout, onLogoutAll }: Props) {
   };
 
   return (
-    <main className="boards">
-      <header className="topbar">
-        <h1>{t.boards}</h1>
-        <TodayLink />
-        <Menu
-          label={t.settings}
-          items={[
-            ...(
-              [
-                ['system', t.themeSystem],
-                ['light', t.themeLight],
-                ['dark', t.themeDark],
-              ] as const
-            ).map(([value, label]) => ({
-              label,
-              checked: theme === value,
-              onSelect: () => {
-                setTheme(value);
-                setThemeState(value);
-              },
-            })),
-            ...LANGUAGES.map((l, i) => ({
-              label: l.name,
-              checked: lang === l.code,
-              onSelect: () => setLang(l.code),
-              separated: i === 0,
-            })),
-            { label: t.logOut, onSelect: onLogout, separated: true },
-            { label: t.logOutAll, onSelect: onLogoutAll },
-          ]}
-        />
-      </header>
+    <div className="page">
+      <TopBar title={<h1>{t.boards}</h1>} menu={settings} />
+      <main className="boards">
+        {error && <p className="form-error">{t[error]}</p>}
 
-      {error && <p className="form-error">{t[error]}</p>}
+        <div className="board-grid">
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={onDragEnd}
+            onDragCancel={() => (justDragged.current = false)}
+          >
+            <SortableContext items={boards?.map((b) => b.id) ?? []} strategy={rectSortingStrategy}>
+              {boards?.map((b) => (
+                <BoardTile key={b.id} board={b} />
+              ))}
+            </SortableContext>
+          </DndContext>
+          <form className="board-tile new" onSubmit={create}>
+            <input
+              placeholder={t.newBoard}
+              aria-label={t.newBoardName}
+              maxLength={200}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <button className="primary" type="submit" disabled={!title.trim()}>
+              {t.create}
+            </button>
+          </form>
+        </div>
 
-      <div className="board-grid">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={onDragEnd}
-          onDragCancel={() => (justDragged.current = false)}
-        >
-          <SortableContext items={boards?.map((b) => b.id) ?? []} strategy={rectSortingStrategy}>
-            {boards?.map((b) => (
-              <BoardTile key={b.id} board={b} />
-            ))}
-          </SortableContext>
-        </DndContext>
-        <form className="board-tile new" onSubmit={create}>
-          <input
-            placeholder={t.newBoard}
-            aria-label={t.newBoardName}
-            maxLength={200}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <button className="primary" type="submit" disabled={!title.trim()}>
-            {t.create}
-          </button>
-        </form>
-      </div>
-
-      {boards?.length === 0 && <p className="hint">{t.noBoards}</p>}
-    </main>
+        {boards?.length === 0 && <p className="hint">{t.noBoards}</p>}
+      </main>
+    </div>
   );
 }
 

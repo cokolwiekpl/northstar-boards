@@ -14,6 +14,9 @@ export interface Notice {
   action?: () => void;
 }
 
+/** Instead of a board id: the lists of all boards at once (the "All lists" view). */
+export const ALL_BOARDS = '*';
+
 interface BoardData {
   board: Board;
   lists: List[];
@@ -21,8 +24,22 @@ interface BoardData {
   attachments: Attachment[];
 }
 
+interface AllData {
+  boards: Board[];
+  lists: List[];
+  cards: Card[];
+  attachments: Attachment[];
+}
+
 interface BoardState {
+  /** What is loaded: a board id, or ALL_BOARDS. */
+  scope: string | null;
+  /** The data for the scope has arrived. */
+  ready: boolean;
+  /** The open board; null in the "All lists" view. */
   board: Board | null;
+  /** The boards whose lists are loaded, in order (just the open board on a board page). */
+  boards: Board[];
   lists: List[];
   cards: CardsByList;
   /** Attachments grouped by card id. */
@@ -36,7 +53,9 @@ interface BoardState {
   /** A drag is in progress: meanwhile the state is not replaced with server data. */
   dragging: boolean;
 
-  load: (boardId: string) => Promise<void>;
+  /** Clears the state and loads a board, or all boards with ALL_BOARDS. */
+  open: (scope: string) => void;
+  load: (scope: string) => Promise<void>;
   /** Silent refresh from the server; skipped while saves or a drag are in progress. */
   refresh: () => Promise<void>;
   clearError: () => void;
@@ -47,7 +66,7 @@ interface BoardState {
   setQuery: (query: string) => void;
 
   renameBoard: (title: string) => void;
-  addList: (title: string) => void;
+  addList: (boardId: string, title: string) => void;
   renameList: (id: string, title: string) => void;
   /** Deletes a list with its cards and shows a message with an undo option. */
   deleteList: (id: string) => void;
@@ -61,7 +80,8 @@ interface BoardState {
   deleteCard: (id: string) => void;
   /** Deletes all completed cards from the board; a single "Undo" restores them all. */
   deleteDoneCards: () => void;
-  moveCardToBoard: (card: Card, target: Board) => Promise<void>;
+  /** Moves a card to the end of a chosen list on another board. */
+  moveCardToBoard: (card: Card, target: Board, list: List) => Promise<void>;
 
   /** Uploads a file; waits for the server, because only the server assigns the id. */
   uploadAttachment: (cardId: string, file: File) => Promise<void>;
@@ -81,13 +101,19 @@ const HIDE_DONE_KEY = 'ns:hideDone';
 let pending = 0;
 let mutations = 0;
 
-function group(data: BoardData) {
+async function fetchScope(scope: string): Promise<AllData & { board: Board | null }> {
+  if (scope === ALL_BOARDS) return { ...(await api.get<AllData>('/lists')), board: null };
+  const data = await api.get<BoardData>(`/boards/${scope}`);
+  return { ...data, boards: [data.board] };
+}
+
+function group(data: AllData & { board: Board | null }) {
   const cards: CardsByList = {};
   for (const l of data.lists) cards[l.id] = [];
   for (const c of data.cards) cards[c.listId]?.push(c);
   const attachments: Record<string, Attachment[]> = {};
   for (const a of data.attachments) (attachments[a.cardId] ??= []).push(a);
-  return { board: data.board, lists: data.lists, cards, attachments, missing: false };
+  return { board: data.board, boards: data.boards, lists: data.lists, cards, attachments, missing: false, ready: true };
 }
 
 export const useBoard = create<BoardState>((set, get) => {
@@ -103,8 +129,8 @@ export const useBoard = create<BoardState>((set, get) => {
 
   const failed = (message: string) => {
     set({ error: message });
-    const id = get().board?.id;
-    if (id) void get().load(id);
+    const scope = get().scope;
+    if (scope) void get().load(scope);
   };
 
   /** Sends a change in the background; on error shows a message and reloads the state from the server. */
@@ -143,7 +169,10 @@ export const useBoard = create<BoardState>((set, get) => {
   };
 
   return {
+    scope: null,
+    ready: false,
     board: null,
+    boards: [],
     lists: [],
     cards: {},
     attachments: {},
@@ -154,23 +183,45 @@ export const useBoard = create<BoardState>((set, get) => {
     query: '',
     dragging: false,
 
-    async load(boardId) {
+    open(scope) {
+      set({
+        scope,
+        ready: false,
+        board: null,
+        boards: [],
+        lists: [],
+        cards: {},
+        attachments: {},
+        missing: false,
+        error: null,
+        notice: null,
+        query: '',
+      });
+      void get().load(scope);
+    },
+
+    async load(scope) {
       try {
-        set(group(await api.get<BoardData>(`/boards/${boardId}`)));
+        const data = await fetchScope(scope);
+        // Meanwhile the user may have gone to another board or view.
+        if (get().scope === scope) set(group(data));
       } catch (e) {
+        if (get().scope !== scope) return;
         if (e instanceof ApiError && e.status === 404) set({ board: null, missing: true });
-        else if (!(e instanceof ApiError && e.status === 401)) set({ error: tr().loadBoardFailed });
+        else if (!(e instanceof ApiError && e.status === 401)) {
+          set({ error: scope === ALL_BOARDS ? tr().loadListsFailed : tr().loadBoardFailed });
+        }
       }
     },
 
     async refresh() {
-      const boardId = get().board?.id;
-      if (!boardId || pending > 0 || get().dragging) return;
+      const scope = get().scope;
+      if (!scope || !get().ready || pending > 0 || get().dragging) return;
       const seen = mutations;
       try {
-        const data = await api.get<BoardData>(`/boards/${boardId}`);
+        const data = await fetchScope(scope);
         // If something changed locally in the meantime, the response is already stale.
-        if (seen !== mutations || pending > 0 || get().dragging || get().board?.id !== boardId) return;
+        if (seen !== mutations || pending > 0 || get().dragging || get().scope !== scope) return;
         set(group(data));
       } catch {
         // Silent refresh: a missing network is not worth an error message here.
@@ -195,18 +246,16 @@ export const useBoard = create<BoardState>((set, get) => {
     renameBoard(title) {
       const board = get().board;
       if (!board) return;
-      set({ board: { ...board, title } });
+      set({ board: { ...board, title }, boards: get().boards.map((b) => (b.id === board.id ? { ...b, title } : b)) });
       save(api.patch(`/boards/${board.id}`, { title }));
     },
 
-    addList(title) {
-      const board = get().board;
-      if (!board) return;
+    addList(boardId, title) {
       const list: List = {
         id: newId(),
-        boardId: board.id,
+        boardId,
         title,
-        position: endPosition(get().lists),
+        position: endPosition(get().lists.filter((l) => l.boardId === boardId)),
         collapsed: false,
       };
       set({ lists: [...get().lists, list], cards: { ...get().cards, [list.id]: [] } });
@@ -231,7 +280,8 @@ export const useBoard = create<BoardState>((set, get) => {
       save(api.delete(`/lists/${id}`));
 
       const restore = () => {
-        if (get().board?.id !== list.boardId || get().lists.some((l) => l.id === id)) return;
+        // Only while the list's board is still on screen (on its page or in "All lists").
+        if (!get().boards.some((b) => b.id === list.boardId) || get().lists.some((l) => l.id === id)) return;
         set({
           lists: [...get().lists, list].sort((a, b) => a.position - b.position),
           cards: { ...get().cards, [id]: listCards },
@@ -254,12 +304,12 @@ export const useBoard = create<BoardState>((set, get) => {
     },
 
     async duplicate(kind, id) {
-      const boardId = get().board?.id;
-      if (!boardId) return;
+      const scope = get().scope;
+      if (!scope) return;
       try {
         await track(api.post(`/${kind}s/${id}/duplicate`, { suffix: tr().copySuffix }));
         // The copy is made on the server (files included), so simply reload the board.
-        await get().load(boardId);
+        await get().load(scope);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return;
         failed(kind === 'card' ? tr().duplicateCardFailed : tr().duplicateListFailed);
@@ -316,15 +366,20 @@ export const useBoard = create<BoardState>((set, get) => {
       });
     },
 
-    async moveCardToBoard(card, target) {
+    async moveCardToBoard(card, target, list) {
       removeCardLocally(card.id);
       try {
-        await track(api.post(`/cards/${card.id}/move`, { boardId: target.id }));
-        set({ notice: { text: tr().cardMoved(card.title, target.title) } });
+        await track(api.post(`/cards/${card.id}/move`, { boardId: target.id, listId: list.id }));
+        // In "All lists" the target board is on screen too: the card lands at the end of the list.
+        const targetCards = get().cards[list.id];
+        if (targetCards) {
+          const moved = { ...card, listId: list.id, position: endPosition(targetCards) };
+          set({ cards: { ...get().cards, [list.id]: [...targetCards, moved] } });
+        }
+        set({ notice: { text: tr().cardMoved(card.title, list.title, target.title) } });
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return;
-        // 400: the target board has no lists, so the card has nowhere to go.
-        failed(e instanceof ApiError && e.status === 400 ? tr().targetHasNoLists : tr().moveCardFailed);
+        failed(tr().moveCardFailed);
       }
     },
 
@@ -362,13 +417,16 @@ export const useBoard = create<BoardState>((set, get) => {
 
     commitListMove(id) {
       const lists = get().lists;
-      const index = lists.findIndex((l) => l.id === id);
+      const boardId = lists.find((l) => l.id === id)?.boardId;
+      // Positions are counted among the lists of the same board (in "All lists" others are loaded too).
+      const siblings = lists.filter((l) => l.boardId === boardId);
+      const index = siblings.findIndex((l) => l.id === id);
       if (index < 0) return;
-      const position = positionAt(lists, index);
+      const position = positionAt(siblings, index);
       if (position === null) {
-        const renumbered = lists.map((l, i) => ({ ...l, position: (i + 1) * STEP }));
-        set({ lists: renumbered });
-        save(...renumbered.map((l) => api.patch(`/lists/${l.id}`, { position: l.position })));
+        const renumbered = new Map(siblings.map((l, i) => [l.id, (i + 1) * STEP]));
+        set({ lists: lists.map((l) => (renumbered.has(l.id) ? { ...l, position: renumbered.get(l.id)! } : l)) });
+        save(...siblings.map((l) => api.patch(`/lists/${l.id}`, { position: renumbered.get(l.id) })));
         return;
       }
       set({ lists: lists.map((l) => (l.id === id ? { ...l, position } : l)) });

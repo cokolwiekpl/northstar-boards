@@ -87,6 +87,7 @@ export const pl: Messages = {
   duplicateCard: 'Powiel kartę',
   moveToBoard: 'Przenieś na inną tablicę',
   noOtherBoards: 'Brak innych tablic',
+  noListsOnBoard: 'Ta tablica nie ma list',
   deleteCard: 'Usuń kartę',
 
   // ---------- card window ----------
@@ -154,6 +155,14 @@ export const pl: Messages = {
   loadCardsFailed: 'Nie udało się wczytać kart.',
   saveFailed: 'Nie udało się zapisać zmiany.',
 
+  // ---------- "All lists" ----------
+  allLists: 'Wszystkie listy',
+  allListsHint: 'Listy ze wszystkich tablic w jednym widoku',
+  openBoard: 'Otwórz tablicę',
+  noBoardsYet: 'Nie ma jeszcze żadnej tablicy.',
+  nothingFound: 'Żadna karta nie pasuje do wyszukiwania.',
+  loadListsFailed: 'Nie udało się wczytać list.',
+
   // ---------- messages ----------
   saveFailedRestored: 'Nie udało się zapisać zmiany. Przywrócono stan z serwera.',
   loadBoardFailed: 'Nie udało się wczytać tablicy.',
@@ -162,8 +171,7 @@ export const pl: Messages = {
   completedDeleted: (n) => `Usunięto wykonane karty (${n})`,
   duplicateCardFailed: 'Nie udało się powielić karty.',
   duplicateListFailed: 'Nie udało się powielić listy.',
-  cardMoved: (card, board) => `Przeniesiono „${card}” na tablicę „${board}”`,
-  targetHasNoLists: 'Tablica docelowa nie ma żadnej listy.',
+  cardMoved: (card, list, board) => `Przeniesiono „${card}” do listy „${list}” na tablicy „${board}”`,
   moveCardFailed: 'Nie udało się przenieść karty.',
   fileTooLarge: (name, mb) => `Plik „${name}” jest za duży (limit ${mb} MB).`,
   uploadFailed: (name) => `Nie udało się przesłać pliku „${name}”.`,

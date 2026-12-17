@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from './api.ts';
 import { useT } from './i18n.ts';
+import { TopBar, useSettingsMenu } from './TopBar.tsx';
 import type { TodayCard } from './types.ts';
 import { dueStatus, formatDue, onReturn, today } from './util.ts';
 
 /** Incomplete cards due today and overdue, from all boards. */
 export function Today() {
   const t = useT();
+  const settings = useSettingsMenu();
   const [cards, setCards] = useState<TodayCard[] | null>(null);
   /** A message key rather than ready text, as on the boards page. */
   const [error, setError] = useState<'loadCardsFailed' | 'saveFailed' | null>(null);
@@ -75,18 +77,14 @@ export function Today() {
     );
 
   return (
-    <main className="boards today">
-      <header className="topbar">
-        <a className="back" href="#/" aria-label={t.allBoards} title={t.allBoards}>
-          ←
-        </a>
-        <h1>{t.today}</h1>
-      </header>
-
-      {error && <p className="form-error">{t[error]}</p>}
-      {section(t.overdue, overdue)}
-      {section(t.dueToday, dueToday)}
-      {cards?.length === 0 && <p className="hint">{t.nothingToday}</p>}
-    </main>
+    <div className="page">
+      <TopBar back title={<h1>{t.today}</h1>} current="today" todayWatch={cards?.length} menu={settings} />
+      <main className="boards today">
+        {error && <p className="form-error">{t[error]}</p>}
+        {section(t.overdue, overdue)}
+        {section(t.dueToday, dueToday)}
+        {cards?.length === 0 && <p className="hint">{t.nothingToday}</p>}
+      </main>
+    </div>
   );
 }

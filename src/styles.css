@@ -214,42 +214,92 @@ a {
 
 /* ---------- top bar ---------- */
 
+/* Space between the content and the left and right edges of the window, the same in every view. */
+:root {
+  --gutter: clamp(24px, 3vw, 48px);
+}
+
+/*
+ * The same on every page and always across the whole width: back button and title on the left;
+ * the page's controls, the "All lists" and "Today" links and the ⋯ menu on the right.
+ */
 .topbar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  min-height: 60px;
+  padding: 10px var(--gutter);
 }
 
-.topbar h1 {
+/* The title: a heading, or the board's editable name. Both look the same; a long one is cut with "…". */
+.topbar h1,
+.topbar .board-title {
+  min-width: 0;
   margin: 0;
-  font-size: 20px;
-  flex: 1;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
+/* Links and buttons keep their text on one line; when space runs out, the title and search shrink. */
+.topbar > .topbar-link,
+.topbar > .ghost {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* A heading after the back button lines up with an editable name, which has its own padding. */
+.back + h1 {
+  padding: 0 9px;
+}
+
+.topbar-spacer {
+  flex: 1 1 0;
+}
+
+/* A wide target with a label: going back to all boards is the most common action. */
 .back {
-  text-decoration: none;
-  font-size: 18px;
-  padding: 2px 8px;
-  border-radius: 6px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 128px;
+  height: 40px;
+  padding: 0 18px 0 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-arrow {
+  font-size: 22px;
+  line-height: 1;
 }
 
 .back:hover {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  color: var(--text);
+}
+
+/* The link of the current page ("All lists" or "Today"); not bold, so the links never shift. */
+.ghost-link[aria-current='page'] {
   background: color-mix(in srgb, var(--text) 9%, transparent);
   color: var(--text);
 }
 
 /* ---------- board list ---------- */
 
-.boards {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 8px 16px 32px;
+.page {
+  min-height: 100%;
 }
 
-.boards .topbar {
-  padding: 16px 0;
+.boards {
+  padding: 8px var(--gutter) 32px;
 }
 
 .board-grid {
@@ -312,12 +362,6 @@ button.inline-edit:hover {
   border-color: var(--accent);
 }
 
-.board-title {
-  font-size: 18px;
-  flex: 0 1 auto;
-  margin-right: auto;
-}
-
 input.board-title {
   flex: 1;
   max-width: 420px;
@@ -329,7 +373,7 @@ input.board-title {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 4px 16px 16px;
+  padding: 4px var(--gutter) 16px;
   overflow-x: auto;
 }
 
@@ -877,7 +921,7 @@ input.board-title {
 .menu-sub {
   display: flex;
   flex-direction: column;
-  max-height: 180px;
+  max-height: 240px;
   margin: 0 0 4px 12px;
   padding-left: 6px;
   border-left: 2px solid var(--border);
@@ -887,6 +931,12 @@ input.board-title {
 .menu-sub .hint {
   padding: 5px 12px;
   font-size: 13px;
+}
+
+/* A board's lists inside the board list: the board list scrolls as a whole. */
+.menu-sub .menu-sub {
+  max-height: none;
+  overflow: visible;
 }
 
 .markdown input[type='checkbox'] {
@@ -1110,9 +1160,10 @@ kbd {
 
 /* ---------- search and filters ---------- */
 
+/* Wide, but when the top bar runs out of room the search shrinks first, before the title. */
 .search {
-  flex: 0 1 170px;
-  min-width: 90px;
+  flex: 0 10 320px;
+  min-width: 140px;
   padding: 5px 9px;
 }
 
@@ -1158,6 +1209,11 @@ kbd {
   position: relative;
   z-index: 1;
   box-shadow: var(--shadow-lift);
+}
+
+/* A list of cards is easier to read when it does not stretch across a wide window. */
+.today > * {
+  max-width: 760px;
 }
 
 .today h2 {
@@ -1210,6 +1266,73 @@ kbd {
   margin-top: 0;
 }
 
+/* ---------- "All lists" ---------- */
+
+/* Boards side by side; each board is a group: its name above its lists. */
+.all-lists {
+  gap: 14px;
+}
+
+.board-group {
+  flex: 0 0 auto;
+  align-self: stretch;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.board-group + .board-group {
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+/* The board name stays in view while its lists scroll past horizontally. */
+.board-group-title {
+  position: sticky;
+  left: 0;
+  align-self: flex-start;
+  max-width: 280px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board-group-title:hover {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  color: var(--text);
+}
+
+.board-group-lists {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/*
+ * A fixed width, not only flex-basis: the group takes its width from its lists, and some browsers
+ * size it by the text inside the lists, ignoring flex-basis, so the groups would overlap.
+ */
+.board-group-lists > .list {
+  width: 280px;
+}
+
+.board-group-lists > .list.collapsed {
+  width: 42px;
+}
+
+.all-lists-message {
+  margin: 4px var(--gutter) 8px;
+}
+
 /* ---------- phone and touch ---------- */
 
 .card-slot,
@@ -1220,41 +1343,79 @@ kbd {
   user-select: none;
 }
 
+/* A narrower window: the top bar no longer fits in one row (a board has the most in it). */
+@media (max-width: 1200px) {
+  /*
+   * First row: back button, title and ⋯. Below: the "All lists" and "Today" links,
+   * then the page's search and filters.
+   */
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 8px var(--gutter);
+  }
+
+  .topbar > * {
+    order: 4;
+  }
+
+  .topbar > .back,
+  .topbar > h1,
+  .topbar > .board-title {
+    order: 0;
+  }
+
+  .topbar > h1,
+  .topbar > .board-title {
+    flex: 1 1 auto;
+  }
+
+  .topbar > .topbar-menu {
+    order: 1;
+  }
+
+  /* A line break after the first row (the negative margin cancels the gap of the empty line). */
+  .topbar > .topbar-spacer {
+    order: 2;
+    flex: 0 0 100%;
+    height: 0;
+    margin-top: -6px;
+  }
+
+  .topbar > .topbar-link {
+    order: 3;
+  }
+
+  .topbar > .search {
+    flex: 1 1 90px;
+    min-width: 90px;
+    max-width: 480px;
+  }
+}
+
 @media (max-width: 600px) {
+  :root {
+    --gutter: 10px;
+  }
+
   /* A smaller font in inputs makes the iPhone zoom into the page automatically. */
   input,
   textarea {
     font-size: 16px;
   }
 
-  .topbar {
-    flex-wrap: wrap;
-    padding: 8px 10px;
-  }
-
-  /* First row: back, name and delete; second row: search and filter. */
-  .board .topbar .board-title {
-    flex: 1 1 40%;
-  }
-
-  .board .topbar .search {
-    order: 1;
-    flex: 1 1 40%;
-  }
-
-  .board .topbar [aria-pressed],
-  .board .topbar .done-action {
-    order: 1;
-  }
-
   .lists {
-    padding: 4px 10px 12px;
+    padding-bottom: 12px;
     gap: 10px;
-    scroll-padding: 0 10px;
+    scroll-padding: 0 var(--gutter);
   }
 
   .list {
     flex-basis: min(280px, 86vw);
+  }
+
+  .board-group-lists > .list {
+    width: min(280px, 86vw);
   }
 
   .overlay {

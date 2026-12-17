@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './api.ts';
 import { useT } from './i18n.ts';
 import { useBoard } from './store.ts';
-import type { Board, Card } from './types.ts';
+import type { Board, Card, List } from './types.ts';
 
 interface Props {
   card: Card;
@@ -16,13 +16,17 @@ interface Props {
 export function CardMenu({ card, x, y, onClose, onOpen }: Props) {
   const t = useT();
   const { updateCard, deleteCard, moveCardToBoard, duplicate } = useBoard.getState();
-  const currentBoardId = useBoard((s) => s.board?.id);
+  // The card's own board (in "All lists" several boards are loaded at once).
+  const currentBoardId = useBoard((s) => s.lists.find((l) => l.id === card.listId)?.boardId);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
   /** null: the board list is collapsed; an array: expanded (empty while loading). */
   const [targets, setTargets] = useState<Board[] | null>(null);
+  /** The target board whose lists are shown (`lists` is null while they load). */
+  const [expanded, setExpanded] = useState<{ boardId: string; lists: List[] | null } | null>(null);
+  const expandedLists = useRef<HTMLDivElement>(null);
 
-  // Keeps the menu inside the window, also after the board list is expanded.
+  // Keeps the menu inside the window, also after the board list or a board's lists are expanded.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -31,7 +35,12 @@ export function CardMenu({ card, x, y, onClose, onOpen }: Props) {
       left: Math.max(margin, Math.min(x, window.innerWidth - el.offsetWidth - margin)),
       top: Math.max(margin, Math.min(y, window.innerHeight - el.offsetHeight - margin)),
     });
-  }, [x, y, targets]);
+  }, [x, y, targets, expanded]);
+
+  // The lists of a board near the bottom of the board list are scrolled into view.
+  useEffect(() => {
+    expandedLists.current?.scrollIntoView({ block: 'nearest' });
+  }, [expanded]);
 
   useEffect(() => {
     const opened = Date.now();
@@ -59,6 +68,7 @@ export function CardMenu({ card, x, y, onClose, onOpen }: Props) {
   };
 
   const toggleTargets = async () => {
+    setExpanded(null);
     if (targets) return setTargets(null);
     setTargets([]);
     try {
@@ -66,6 +76,20 @@ export function CardMenu({ card, x, y, onClose, onOpen }: Props) {
       setTargets(boards.filter((b) => b.id !== currentBoardId));
     } catch {
       setTargets(null);
+    }
+  };
+
+  /** Shows or hides the lists of a target board; the card is moved only once a list is chosen. */
+  const toggleBoard = async (boardId: string) => {
+    if (expanded?.boardId === boardId) return setExpanded(null);
+    setExpanded({ boardId, lists: null });
+    const keep = (lists: List[] | null) => (e: typeof expanded) =>
+      e?.boardId === boardId ? (lists ? { boardId, lists } : null) : e;
+    try {
+      const data = await api.get<{ lists: List[] }>(`/boards/${boardId}`);
+      setExpanded(keep(data.lists));
+    } catch {
+      setExpanded(keep(null));
     }
   };
 
@@ -111,11 +135,26 @@ export function CardMenu({ card, x, y, onClose, onOpen }: Props) {
       </button>
       {targets && (
         <div className="menu-sub">
-          {targets.map((b) => (
-            <button key={b.id} role="menuitem" onClick={act(() => void moveCardToBoard(card, b))}>
-              {b.title}
-            </button>
-          ))}
+          {targets.map((b) => {
+            const open = expanded?.boardId === b.id;
+            return (
+              <Fragment key={b.id}>
+                <button role="menuitem" aria-expanded={open} onClick={() => void toggleBoard(b.id)}>
+                  {b.title} {open ? '▾' : '▸'}
+                </button>
+                {open && expanded.lists && (
+                  <div ref={expandedLists} className="menu-sub">
+                    {expanded.lists.map((l) => (
+                      <button key={l.id} role="menuitem" onClick={act(() => void moveCardToBoard(card, b, l))}>
+                        {l.title}
+                      </button>
+                    ))}
+                    {expanded.lists.length === 0 && <span className="hint">{t.noListsOnBoard}</span>}
+                  </div>
+                )}
+              </Fragment>
+            );
+          })}
           {targets.length === 0 && <span className="hint">{t.noOtherBoards}</span>}
         </div>
       )}

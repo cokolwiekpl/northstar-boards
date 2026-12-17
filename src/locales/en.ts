@@ -89,6 +89,7 @@ export const en = {
   duplicateCard: 'Duplicate card',
   moveToBoard: 'Move to another board',
   noOtherBoards: 'No other boards',
+  noListsOnBoard: 'This board has no lists',
   deleteCard: 'Delete card',
 
   // ---------- card window ----------
@@ -157,6 +158,14 @@ export const en = {
   loadCardsFailed: 'Could not load cards.',
   saveFailed: 'Could not save the change.',
 
+  // ---------- "All lists" ----------
+  allLists: 'All lists',
+  allListsHint: 'Lists from all boards in one view',
+  openBoard: 'Open board',
+  noBoardsYet: 'There are no boards yet.',
+  nothingFound: 'No cards match the search.',
+  loadListsFailed: 'Could not load the lists.',
+
   // ---------- messages ----------
   saveFailedRestored: 'Could not save the change. Restored the state from the server.',
   loadBoardFailed: 'Could not load the board.',
@@ -165,8 +174,7 @@ export const en = {
   completedDeleted: (n: number) => `Deleted completed cards (${n})`,
   duplicateCardFailed: 'Could not duplicate the card.',
   duplicateListFailed: 'Could not duplicate the list.',
-  cardMoved: (card: string, board: string) => `Moved “${card}” to board “${board}”`,
-  targetHasNoLists: 'The target board has no lists.',
+  cardMoved: (card: string, list: string, board: string) => `Moved “${card}” to list “${list}” on board “${board}”`,
   moveCardFailed: 'Could not move the card.',
   fileTooLarge: (name: string, mb: number) => `File “${name}” is too large (limit ${mb} MB).`,
   uploadFailed: (name: string) => `Could not upload file “${name}”.`,

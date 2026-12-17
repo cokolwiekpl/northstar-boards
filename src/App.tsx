@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AllLists } from './AllLists.tsx';
 import { api, limits, UNAUTHORIZED_EVENT } from './api.ts';
 import { BoardView } from './BoardView.tsx';
 import { Boards } from './Boards.tsx';
@@ -40,15 +41,7 @@ export function App() {
   if (auth === 'loading') return null;
   if (auth === 'out') return <Login onSuccess={() => setAuth('in')} />;
 
-  const logout = () => {
-    void api.post('/logout').finally(() => setAuth('out'));
-  };
-
-  const logoutAll = () => {
-    void api.post('/logout-all').finally(() => setAuth('out'));
-  };
-
-  // Routes: #/ (boards), #/today (today), #/b/<board>, #/b/<board>/c/<card>.
+  // Routes: #/ (boards), #/today (today), #/lists (all lists), #/b/<board>, #/b/<board>/c/<card>.
   const [, boardId, cardId] = /^#\/b\/([A-Za-z0-9_-]+)(?:\/c\/([A-Za-z0-9_-]+))?$/.exec(hash) ?? [];
   return (
     <>
@@ -56,8 +49,10 @@ export function App() {
         <BoardView key={boardId} boardId={boardId} initialCardId={cardId} />
       ) : hash === '#/today' ? (
         <Today />
+      ) : hash === '#/lists' ? (
+        <AllLists />
       ) : (
-        <Boards onLogout={logout} onLogoutAll={logoutAll} />
+        <Boards />
       )}
       <Toasts />
       <Help />

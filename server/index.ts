@@ -301,6 +301,35 @@ api.get('/today', (c) => {
   );
 });
 
+/** Lists, cards and attachments from all boards, in board order and then list order (the "All lists" view). */
+api.get('/lists', (c) => {
+  const boards = db.prepare('SELECT id, title FROM boards ORDER BY position, created_at').all();
+  const lists = db
+    .prepare(
+      `SELECT l.id, l.board_id AS boardId, l.title, l.position, l.collapsed
+       FROM lists l JOIN boards b ON b.id = l.board_id
+       WHERE l.deleted_at IS NULL ORDER BY b.position, b.created_at, l.position`,
+    )
+    .all()
+    .map((list) => ({ ...list, collapsed: !!list.collapsed }));
+  const cards = db
+    .prepare(
+      `SELECT c.id, c.list_id AS listId, c.title, c.description, c.label, c.due, c.done, c.position
+       FROM cards c JOIN lists l ON l.id = c.list_id
+       WHERE l.deleted_at IS NULL AND c.deleted_at IS NULL ORDER BY c.position`,
+    )
+    .all()
+    .map((card) => ({ ...card, done: !!card.done }));
+  const attachments = db
+    .prepare(
+      `SELECT a.id, a.card_id AS cardId, a.name, a.mime, a.size
+       FROM attachments a JOIN cards c ON c.id = a.card_id JOIN lists l ON l.id = c.list_id
+       WHERE l.deleted_at IS NULL AND c.deleted_at IS NULL ORDER BY a.created_at`,
+    )
+    .all();
+  return c.json({ boards, lists, cards, attachments });
+});
+
 api.post('/boards', async (c) => {
   const b = await readBody(c);
   const last = db.prepare('SELECT MAX(position) AS max FROM boards').get() as { max: number | null };
@@ -483,15 +512,27 @@ api.post('/cards/:id/duplicate', async (c) => {
   return c.json({ id: newCardId }, 201);
 });
 
-/** Moves a card to the end of the first list of another board. */
+/**
+ * Moves a card to the end of a list on another board: the given `listId`, which must belong to that board,
+ * or without it the board's first list.
+ */
 api.post('/cards/:id/move', async (c) => {
   const b = await readBody(c);
   const cardId = c.req.param('id');
   if (!db.prepare('SELECT 1 FROM cards WHERE id = ? AND deleted_at IS NULL').get(cardId)) throw notFound();
-  const list = db
-    .prepare('SELECT id FROM lists WHERE board_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1')
-    .get(id(b.boardId)) as { id: string } | undefined;
-  if (!list) throw bad('The target board has no lists');
+  const boardId = id(b.boardId);
+  let list: { id: string } | undefined;
+  if (b.listId !== undefined) {
+    list = db
+      .prepare('SELECT id FROM lists WHERE id = ? AND board_id = ? AND deleted_at IS NULL')
+      .get(id(b.listId), boardId) as { id: string } | undefined;
+    if (!list) throw notFound();
+  } else {
+    list = db
+      .prepare('SELECT id FROM lists WHERE board_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1')
+      .get(boardId) as { id: string } | undefined;
+    if (!list) throw bad('The target board has no lists');
+  }
   const last = db
     .prepare('SELECT MAX(position) AS max FROM cards WHERE list_id = ? AND deleted_at IS NULL')
     .get(list.id) as { max: number | null };

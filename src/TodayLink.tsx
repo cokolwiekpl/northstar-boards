@@ -4,11 +4,15 @@ import { useT } from './i18n.ts';
 import type { TodayCard } from './types.ts';
 import { onReturn, today } from './util.ts';
 
-/**
- * Link to the "Today" view with the number of cards due today and overdue (from all boards).
- * `watch` is any value whose change means the count may have changed.
- */
-export function TodayLink({ watch }: { watch?: unknown }) {
+interface Props {
+  /** Any value whose change means the count may have changed. */
+  watch?: unknown;
+  /** This is the "Today" page itself: the link is shown as selected. */
+  current?: boolean;
+}
+
+/** Link to the "Today" view with the number of cards due today and overdue (from all boards). */
+export function TodayLink({ watch, current }: Props) {
   const t = useT();
   const [count, setCount] = useState(0);
 
@@ -29,7 +33,12 @@ export function TodayLink({ watch }: { watch?: unknown }) {
   }, [watch]);
 
   return (
-    <a className="ghost-link" href="#/today" title={t.todayHint}>
+    <a
+      className="ghost-link topbar-link"
+      href="#/today"
+      title={t.todayHint}
+      aria-current={current ? 'page' : undefined}
+    >
       {t.today}
       {count > 0 && <span className="count">{count}</span>}
     </a>

@@ -183,11 +183,53 @@ test('moving a card to another board', async () => {
   assert.equal((await call('POST', '/cards/card-aaaa3/move', { boardId: 'board-empty' })).status, 400);
 });
 
+test('moving a card to a chosen list on another board', async () => {
+  await call('POST', '/lists', { id: 'list-bbbb2', boardId: 'board-bbbb', title: 'Later', position: 2048 });
+  await call('POST', '/cards', { id: 'card-bbbb2', listId: 'list-bbbb2', title: 'Already there', position: 1024 });
+  await call('POST', '/cards', { id: 'card-aaaa4', listId: 'list-aaaa1', title: 'To move', position: 8192 });
+
+  const moved = await call('POST', '/cards/card-aaaa4/move', { boardId: 'board-bbbb', listId: 'list-bbbb2' });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.json.listId, 'list-bbbb2');
+  const cards = (await call('GET', '/boards/board-bbbb')).json.cards.filter((c: any) => c.listId === 'list-bbbb2');
+  // The card goes to the end of the chosen list.
+  assert.deepEqual(
+    cards.map((c: any) => c.id),
+    ['card-bbbb2', 'card-aaaa4'],
+  );
+
+  // The list must belong to the given board.
+  assert.equal(
+    (await call('POST', '/cards/card-aaaa4/move', { boardId: 'board-aaaa', listId: 'list-bbbb1' })).status,
+    404,
+  );
+  assert.equal((await call('POST', '/cards/card-aaaa4/move', { boardId: 'board-aaaa', listId: 'x' })).status, 400);
+  await call('DELETE', '/cards/card-aaaa4');
+});
+
 test('board order', async () => {
   const titles = async () => (await call('GET', '/boards')).json.map((b: any) => b.title);
   assert.deepEqual(await titles(), ['First', 'Second', 'Empty']);
   assert.equal((await call('PATCH', '/boards/board-empty', { position: 1 })).status, 200);
   assert.deepEqual(await titles(), ['Empty', 'First', 'Second']);
+});
+
+test('"All lists" view: lists from all boards in board order', async () => {
+  const all = (await call('GET', '/lists')).json;
+  assert.deepEqual(
+    all.boards.map((b: any) => b.title),
+    ['Empty', 'First', 'Second'],
+  );
+  assert.deepEqual(
+    all.lists.map((l: any) => l.id),
+    ['list-aaaa1', 'list-aaaa2', 'list-bbbb1', 'list-bbbb2'],
+  );
+  assert.equal(all.lists[0].boardId, 'board-aaaa');
+  assert.equal(all.lists[0].collapsed, false);
+  const card = all.cards.find((c: any) => c.id === 'card-aaaa3');
+  assert.deepEqual({ listId: card.listId, done: card.done }, { listId: 'list-bbbb1', done: false });
+  assert.deepEqual(all.attachments, []);
+  assert.equal((await call('GET', '/lists', undefined, false)).status, 401);
 });
 
 test('attachments: upload, download, limit, delete', async () => {
@@ -219,6 +261,7 @@ test('attachments: upload, download, limit, delete', async () => {
   assert.equal((await call('GET', '/session')).json.maxUploadMb, 1);
 
   assert.equal((await call('GET', '/boards/board-aaaa')).json.attachments.length, 2);
+  assert.equal((await call('GET', '/lists')).json.attachments.length, 2);
   assert.equal(readdirSync(join(dataDir, 'files')).length, 2);
 
   assert.equal((await call('DELETE', `/attachments/${html.json.id}`)).status, 200);
@@ -274,8 +317,11 @@ test('deleting a list can be undone', async () => {
   let board = (await call('GET', '/boards/board-aaaa')).json;
   assert.ok(!board.lists.some((l: any) => l.id === 'list-aaaa1'));
   assert.ok(!board.cards.some((c: any) => c.listId === 'list-aaaa1'));
-  // Cards from a deleted list do not appear in "Today".
+  // Cards from a deleted list do not appear in "Today" or in "All lists".
   assert.ok(!(await call('GET', `/today?date=${day(0)}`)).json.some((c: any) => c.id === 'card-aaaa1'));
+  const all = (await call('GET', '/lists')).json;
+  assert.ok(!all.lists.some((l: any) => l.id === 'list-aaaa1'));
+  assert.ok(!all.cards.some((c: any) => c.id === 'card-aaaa1'));
 
   assert.equal((await call('POST', '/lists/list-aaaa1/restore')).status, 200);
   board = (await call('GET', '/boards/board-aaaa')).json;

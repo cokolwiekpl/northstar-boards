@@ -5,7 +5,7 @@ A minimalist kanban board for one person: boards, lists, cards, drag and drop, d
 ## Usage
 
 - **Card:** click to open a window with the description (Markdown), attachments, due date and label. The circle on the right marks the card as complete.
-- **Card menu:** right-click, or press and hold on a phone. From here you can, among other things, set a due date and move the card to another board (it goes to the end of that board's first list).
+- **Card menu:** right-click, or press and hold on a phone. From here you can, among other things, set a due date and move the card to another board: choose the board, then the list (the card goes to the end of it).
 - **Drag and drop:** cards and lists on a board, board tiles on the home page. On a phone, after a short press and hold.
 - **List and board menus:** the ⋯ button in a list header (sort by due date, collapse to a narrow strip, duplicate, delete) and on the board bar (duplicate, delete).
 - **Duplicating:** cards, lists and whole boards; the copy gets a “(copy)” suffix and its own copies of the attachments.
@@ -16,6 +16,7 @@ A minimalist kanban board for one person: boards, lists, cards, drag and drop, d
 - **Attachments:** the button, dragging a file onto the card window, or pasting an image from the clipboard (Ctrl+V).
 - **Filters:** the “Search” field (title and description, accent-insensitive) and “Hide completed”. Next to them is “Delete completed”, which removes all completed cards from the board at once (with undo).
 - **Today:** a list of incomplete cards due today or overdue, from all boards.
+- **All lists:** the lists of every board side by side, grouped by board, and you work with them as on a board: drag cards (also to a list on another board) and lists (within their board), open cards, use the card and list menus, add lists and cards, search and hide completed cards. While searching, only lists with matching cards are shown. Board actions (rename, duplicate, delete, delete completed) are on the board page; the board name above its lists leads there.
 - **Multiple devices:** when you return to the window, the app fetches changes made elsewhere.
 - **Phone:** you can add the app to the home screen from the browser menu (“Add to Home screen” / “Install”).
 
