@@ -1,0 +1,14 @@
+{
+  "name": "Northstar Boards",
+  "short_name": "Northstar",
+  "description": "A minimalist kanban board",
+  "lang": "en",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#2f5bd8",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,2 @@
+# Consistent line endings on every system (the files end up in a Linux container).
+* text=auto eol=lf

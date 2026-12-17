@@ -1,0 +1,19 @@
+services:
+  northstar:
+    build: .
+    # Builds the image on every deployment, so that "Pull and redeploy" in Portainer
+    # always runs the current code from the repository (unchanged layers come from the cache).
+    pull_policy: build
+    restart: unless-stopped
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD (in the .env file or the stack variables in Portainer)}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    ports:
+      # Local only by default: traffic from the internet should go through a reverse proxy with HTTPS.
+      - "${BIND:-127.0.0.1:3000}:3000"
+    volumes:
+      - northstar-data:/data
+
+volumes:
+  northstar-data:
