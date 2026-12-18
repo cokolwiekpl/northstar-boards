@@ -22,7 +22,11 @@ export function CardFace({ card, files, onToggleDone, className }: CardFaceProps
         <span className="card-title">{card.title}</span>
         {(card.due || files > 0 || tasks.total > 0) && (
           <div className="card-meta">
-            {card.due && <span className={`due due-${dueStatus(card.due, card.done)}`}>{formatDue(card.due)}</span>}
+            {card.due && (
+              <span className={`due due-${dueStatus(card.due, card.done, card.start)}`}>
+                {formatDue(card.due, card.start)}
+              </span>
+            )}
             {tasks.total > 0 && (
               <span
                 className={`card-count ${tasks.done === tasks.total ? 'complete' : ''}`}

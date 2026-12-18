@@ -9,6 +9,7 @@ export interface Board {
 export interface TodayCard {
   id: string;
   title: string;
+  start: string | null;
   due: string;
   label: string | null;
   boardId: string;
@@ -31,6 +32,8 @@ export interface Card {
   title: string;
   description: string;
   label: string | null;
+  /** Start of a date range ending on the due date (YYYY-MM-DD); only with a due date, never after it. */
+  start: string | null;
   /** Due date: a plain day in YYYY-MM-DD format. */
   due: string | null;
   done: boolean;

@@ -68,12 +68,12 @@ function findListOfCard(cardId: string): string | undefined {
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
-/** Changes when cards due "today" are added or removed: the "Today" link counter then refreshes. */
+/** Changes when cards for "Today" are added or removed: the "Today" link counter then refreshes. */
 export function dueSignature(cards: Record<string, Card[]>): string {
   const now = today();
   return Object.values(cards)
     .flat()
-    .filter((c) => c.due && c.due <= now && !c.done)
+    .filter((c) => c.due && !c.done && (c.due <= now || (c.start !== null && c.start <= now)))
     .map((c) => c.id)
     .join(',');
 }

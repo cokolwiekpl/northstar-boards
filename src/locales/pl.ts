@@ -11,7 +11,8 @@ export const pl: Messages = {
   undo: 'Cofnij',
   open: 'Otwórz',
   done: 'Gotowe',
-  dueDate: 'Termin',
+  /** Labels of the date fields: a range "Od – Do", or just "Do" as the deadline. */
+  dueDate: 'Do',
   clickToRename: 'Kliknij, aby zmienić nazwę',
   markComplete: 'Oznacz jako wykonane',
   markIncomplete: 'Oznacz jako niewykonane',
@@ -83,12 +84,23 @@ export const pl: Messages = {
   hasDescription: 'Karta ma opis',
   cardAria: (title) => `Karta ${title}`,
   removeDue: 'Usuń termin',
+  startDate: 'Od',
+  startNeedsDue: 'Najpierw ustaw datę „Do”',
+  removeStart: 'Usuń datę początkową',
   openCard: 'Otwórz kartę',
   duplicateCard: 'Powiel kartę',
   moveToBoard: 'Przenieś na inną tablicę',
   noOtherBoards: 'Brak innych tablic',
   noListsOnBoard: 'Ta tablica nie ma list',
   deleteCard: 'Usuń kartę',
+
+  // ---------- date field ----------
+  pickDate: 'Wybierz datę',
+  clearDate: 'Wyczyść',
+  todayButton: 'Dziś',
+  prevMonth: 'Poprzedni miesiąc',
+  nextMonth: 'Następny miesiąc',
+  weekStart: 1,
 
   // ---------- card window ----------
   card: 'Karta',
@@ -148,10 +160,11 @@ export const pl: Messages = {
 
   // ---------- "Today" ----------
   today: 'Na dziś',
-  todayHint: 'Karty na dziś i zaległe ze wszystkich tablic',
+  todayHint: 'Karty na dziś, zaległe i w trakcie ze wszystkich tablic',
   overdue: 'Zaległe',
   dueToday: 'Dziś',
-  nothingToday: 'Nic na dziś i nic zaległego.',
+  inProgress: 'W trakcie',
+  nothingToday: 'Nic na dziś, nic zaległego ani w trakcie.',
   loadCardsFailed: 'Nie udało się wczytać kart.',
   saveFailed: 'Nie udało się zapisać zmiany.',
 

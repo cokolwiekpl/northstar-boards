@@ -5,7 +5,7 @@ import type { Attachment, Board, Card, List } from './types.ts';
 import { endPosition, newId, positionAt, STEP } from './util.ts';
 
 type CardsByList = Record<string, Card[]>;
-type CardPatch = Partial<Pick<Card, 'title' | 'description' | 'label' | 'due' | 'done'>>;
+type CardPatch = Partial<Pick<Card, 'title' | 'description' | 'label' | 'start' | 'due' | 'done'>>;
 
 /** A short message at the bottom of the screen, optionally with one action (e.g. "Undo"). */
 export interface Notice {
@@ -324,6 +324,7 @@ export const useBoard = create<BoardState>((set, get) => {
         title,
         description: '',
         label: null,
+        start: null,
         due: null,
         done: false,
         position: endPosition(current),

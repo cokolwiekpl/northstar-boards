@@ -8,29 +8,66 @@ export function newId(): string {
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join('');
 }
 
-/** Today's local date as YYYY-MM-DD. */
-export function today(): string {
-  const d = new Date();
+/** A local date as YYYY-MM-DD. */
+export function dayString(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-export type DueStatus = 'done' | 'future' | 'today' | 'overdue';
-
-export function dueStatus(due: string, done: boolean): DueStatus {
-  if (done) return 'done';
-  const now = today();
-  return due > now ? 'future' : due === now ? 'today' : 'overdue';
+/** Today's local date as YYYY-MM-DD. */
+export function today(): string {
+  return dayString(new Date());
 }
 
-/** "Dec 12" / "12 gru", and for a year other than the current one "Dec 12, 2027" / "12 gru 2027". */
-export function formatDue(due: string): string {
-  const [y, m, d] = due.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(tr().locale, {
+/** A YYYY-MM-DD day as a local date (midnight). */
+export function parseDay(day: string): Date {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** The day `n` days later (or earlier, for a negative `n`). */
+export function addDays(day: string, n: number): string {
+  const d = parseDay(day);
+  d.setDate(d.getDate() + n);
+  return dayString(d);
+}
+
+/** `active`: today is within the card's date range, but before its due date. */
+export type DueStatus = 'done' | 'future' | 'active' | 'today' | 'overdue';
+
+export function dueStatus(due: string, done: boolean, start: string | null = null): DueStatus {
+  if (done) return 'done';
+  const now = today();
+  if (due < now) return 'overdue';
+  if (due === now) return 'today';
+  return start !== null && start <= now ? 'active' : 'future';
+}
+
+/**
+ * "Dec 12" / "12 gru", for a year other than the current one "Dec 12, 2027" / "12 gru 2027".
+ * With a start date it is a range: "Dec 10 – 12" / "10–12 gru".
+ */
+export function formatDue(due: string, start: string | null = null): string {
+  const end = parseDay(due);
+  const from = start ? parseDay(start) : end;
+  const thisYear = new Date().getFullYear();
+  const format = new Intl.DateTimeFormat(tr().locale, {
     day: 'numeric',
     month: 'short',
-    year: y === new Date().getFullYear() ? undefined : 'numeric',
+    year: from.getFullYear() === thisYear && end.getFullYear() === thisYear ? undefined : 'numeric',
   });
+  return start && start !== due ? format.formatRange(from, end) : format.format(end);
+}
+
+/** A due date change that keeps the range valid: without a due date, or before the start, the start is dropped. */
+export function duePatch(card: { start: string | null }, due: string | null) {
+  return card.start !== null && (due === null || card.start > due) ? { due, start: null } : { due };
+}
+
+/** A start date change, or null when it would make no sense (no due date, or a start after it). */
+export function startPatch(card: { due: string | null }, start: string | null) {
+  if (start === null) return { start };
+  return card.due !== null && start <= card.due ? { start } : null;
 }
 
 /** For search: lowercase without diacritics, so that "zolty" finds "Żółty". */

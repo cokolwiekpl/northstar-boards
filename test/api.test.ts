@@ -160,6 +160,32 @@ test('"Today" view: only incomplete cards due today or earlier', async () => {
   assert.equal((await call('GET', '/today?date=yesterday')).status, 400);
 });
 
+test('date range: the start needs a due date, and an ongoing range is in "Today"', async () => {
+  const set = (patch: object) => call('PATCH', '/cards/card-range1', patch);
+  const inToday = async () =>
+    (await call('GET', `/today?date=${day(0)}`)).json.find((c: any) => c.id === 'card-range1');
+  await call('POST', '/cards', { id: 'card-range1', listId: 'list-aaaa1', title: 'Range', position: 9000 });
+
+  // Without a due date there is no start, and the start must not come after the due date.
+  assert.equal((await set({ start: day(-1) })).status, 400);
+  assert.equal((await set({ start: day(2), due: day(1) })).status, 400);
+
+  assert.equal((await set({ start: day(-1), due: day(3) })).status, 200);
+  const card = (await call('GET', '/boards/board-aaaa')).json.cards.find((c: any) => c.id === 'card-range1');
+  assert.deepEqual({ start: card.start, due: card.due }, { start: day(-1), due: day(3) });
+  // Today is within the range, so the card is in "Today" although it is not due yet.
+  assert.equal((await inToday())?.start, day(-1));
+
+  // Removing only the due date would leave the start on its own.
+  assert.equal((await set({ due: null })).status, 400);
+  // A range that has not started yet is not in "Today".
+  assert.equal((await set({ start: day(1) })).status, 200);
+  assert.equal(await inToday(), undefined);
+
+  assert.equal((await set({ due: null, start: null })).status, 200);
+  await call('DELETE', '/cards/card-range1');
+});
+
 test('deleting a card can be undone', async () => {
   assert.equal((await call('DELETE', '/cards/card-aaaa3')).status, 200);
   let ids = (await call('GET', '/boards/board-aaaa')).json.cards.map((c: any) => c.id);

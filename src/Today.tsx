@@ -5,7 +5,7 @@ import { TopBar, useSettingsMenu } from './TopBar.tsx';
 import type { TodayCard } from './types.ts';
 import { dueStatus, formatDue, onReturn, today } from './util.ts';
 
-/** Incomplete cards due today and overdue, from all boards. */
+/** Incomplete cards due today, overdue, or with a date range that includes today, from all boards. */
 export function Today() {
   const t = useT();
   const settings = useSettingsMenu();
@@ -45,6 +45,8 @@ export function Today() {
   const now = today();
   const overdue = cards?.filter((c) => c.due < now) ?? [];
   const dueToday = cards?.filter((c) => c.due === now) ?? [];
+  // The rest: the range has started, the due date is still ahead.
+  const inProgress = cards?.filter((c) => c.due > now) ?? [];
 
   const section = (heading: string, items: TodayCard[]) =>
     items.length > 0 && (
@@ -60,7 +62,7 @@ export function Today() {
                   {c.boardTitle} · {c.listTitle}
                 </span>
               </a>
-              <span className={`due due-${dueStatus(c.due, false)}`}>{formatDue(c.due)}</span>
+              <span className={`due due-${dueStatus(c.due, false, c.start)}`}>{formatDue(c.due, c.start)}</span>
               <button
                 type="button"
                 className="card-check"
@@ -83,6 +85,7 @@ export function Today() {
         {error && <p className="form-error">{t[error]}</p>}
         {section(t.overdue, overdue)}
         {section(t.dueToday, dueToday)}
+        {section(t.inProgress, inProgress)}
         {cards?.length === 0 && <p className="hint">{t.nothingToday}</p>}
       </main>
     </div>

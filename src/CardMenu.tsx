@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './api.ts';
+import { DateField } from './DateField.tsx';
 import { useT } from './i18n.ts';
 import { useBoard } from './store.ts';
 import type { Board, Card, List } from './types.ts';
+import { duePatch, startPatch } from './util.ts';
 
 interface Props {
   card: Card;
@@ -47,7 +49,8 @@ export function CardMenu({ card, x, y, onClose, onOpen }: Props) {
     const onPointer = (e: PointerEvent) => {
       // Right after opening by touch the browser still sends events from the same gesture.
       if (Date.now() - opened < 300) return;
-      if (!ref.current?.contains(e.target as Node)) onClose();
+      // The calendar of a date field opens outside the menu, but belongs to it.
+      if (!ref.current?.contains(e.target as Node) && !(e.target as Element).closest?.('.calendar')) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -108,16 +111,41 @@ export function CardMenu({ card, x, y, onClose, onOpen }: Props) {
 
       <hr />
 
-      <label className="menu-field">
-        {t.dueDate}
-        <input
-          type="date"
-          value={card.due ?? ''}
-          onChange={(e) => updateCard(card.id, { due: e.target.value || null })}
+      {/* As in the card window: the start date is always visible, but needs a due date first. */}
+      <label className="menu-field" title={card.due ? undefined : t.startNeedsDue}>
+        {t.startDate}
+        <DateField
+          label={t.startDate}
+          value={card.start}
+          max={card.due}
+          rangeStart={card.start}
+          rangeEnd={card.due}
+          disabled={!card.due}
+          title={card.due ? undefined : t.startNeedsDue}
+          onChange={(start) => {
+            const patch = startPatch(card, start);
+            if (patch) updateCard(card.id, patch);
+          }}
         />
       </label>
+      <label className="menu-field">
+        {t.dueDate}
+        <DateField
+          label={t.dueDate}
+          value={card.due}
+          min={card.start}
+          rangeStart={card.start}
+          rangeEnd={card.due}
+          onChange={(due) => updateCard(card.id, duePatch(card, due))}
+        />
+      </label>
+      {card.start && (
+        <button role="menuitem" className="menu-clear" onClick={act(() => updateCard(card.id, { start: null }))}>
+          {t.removeStart}
+        </button>
+      )}
       {card.due && (
-        <button role="menuitem" onClick={act(() => updateCard(card.id, { due: null }))}>
+        <button role="menuitem" className="menu-clear" onClick={act(() => updateCard(card.id, duePatch(card, null)))}>
           {t.removeDue}
         </button>
       )}

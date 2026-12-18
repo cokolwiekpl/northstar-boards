@@ -12,7 +12,8 @@ export const en = {
   undo: 'Undo',
   open: 'Open',
   done: 'Done',
-  dueDate: 'Due date',
+  /** Labels of the date fields: a range "From – Due", or just "Due" as the deadline. */
+  dueDate: 'Due',
   clickToRename: 'Click to rename',
   markComplete: 'Mark as complete',
   markIncomplete: 'Mark as incomplete',
@@ -85,12 +86,24 @@ export const en = {
   hasDescription: 'Card has a description',
   cardAria: (title: string) => `Card ${title}`,
   removeDue: 'Remove due date',
+  startDate: 'From',
+  startNeedsDue: 'Set the “Due” date first',
+  removeStart: 'Remove start date',
   openCard: 'Open card',
   duplicateCard: 'Duplicate card',
   moveToBoard: 'Move to another board',
   noOtherBoards: 'No other boards',
   noListsOnBoard: 'This board has no lists',
   deleteCard: 'Delete card',
+
+  // ---------- date field ----------
+  pickDate: 'Pick a date',
+  clearDate: 'Clear',
+  todayButton: 'Today',
+  prevMonth: 'Previous month',
+  nextMonth: 'Next month',
+  /** First day of the week in the calendar: 0 Sunday, 1 Monday. */
+  weekStart: 0,
 
   // ---------- card window ----------
   card: 'Card',
@@ -151,10 +164,11 @@ export const en = {
 
   // ---------- "Today" ----------
   today: 'Today',
-  todayHint: 'Cards due today and overdue, from all boards',
+  todayHint: 'Cards due today, overdue and in progress, from all boards',
   overdue: 'Overdue',
   dueToday: 'Due today',
-  nothingToday: 'Nothing due today and nothing overdue.',
+  inProgress: 'In progress',
+  nothingToday: 'Nothing due today, overdue or in progress.',
   loadCardsFailed: 'Could not load cards.',
   saveFailed: 'Could not save the change.',
 

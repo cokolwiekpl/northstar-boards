@@ -545,6 +545,12 @@ input.board-title {
   color: #2b2200;
 }
 
+/* Today is within the card's date range, but before its due date. */
+.due-active {
+  background: #2f6fe4;
+  color: #ffffff;
+}
+
 .due-overdue {
   background: #d93a2b;
   color: #ffffff;
@@ -574,6 +580,16 @@ input.board-title {
   background: color-mix(in srgb, var(--text) 9%, transparent);
 }
 
+/* Removing a date (under the date fields): centred, and red on hover. */
+.menu button.menu-clear {
+  text-align: center;
+}
+
+.menu button.menu-clear:hover {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
 .menu button.danger {
   color: var(--danger);
 }
@@ -596,6 +612,142 @@ input.board-title {
 .menu-field input,
 .modal-row .date input {
   width: auto;
+}
+
+.modal-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* The start date before a due date is set: visible, but clearly not available yet. */
+.menu-field:has(.date-field:disabled),
+.modal-row .date:has(.date-field:disabled) {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+/* ---------- date field and calendar ---------- */
+
+/* Always the same width, empty or not, so fields one above the other line up. */
+.menu .date-field,
+.date-field {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 152px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu .date-field:hover {
+  background: var(--surface);
+}
+
+.date-field:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.date-field.empty .date-field-text,
+.date-field svg {
+  color: var(--muted);
+}
+
+.date-field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.calendar {
+  position: fixed;
+  z-index: 35;
+  width: 288px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lift);
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.calendar-title {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calendar-weekday {
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.calendar-day {
+  height: 34px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-day:hover:not(.disabled) {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.calendar-day.outside {
+  color: var(--muted);
+}
+
+/* The card's range, with its ends a little stronger. */
+.calendar-day.in-range {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.calendar-day.range-end {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.calendar-day.today {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.calendar-day.selected,
+.calendar-day.selected:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* A day that cannot be picked: faded and crossed out. */
+.calendar-day.disabled {
+  opacity: 0.3;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.calendar-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
 }
 
 .card-note {
@@ -674,6 +826,8 @@ input.board-title {
   position: fixed;
   inset: 0;
   display: grid;
+  /* The column is never wider than the screen: wider content wraps inside the window instead. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: start center;
   padding: 8vh 16px 16px;
   background: rgb(0 0 0 / 0.45);
@@ -683,6 +837,8 @@ input.board-title {
 .modal {
   width: min(560px, 100%);
   display: grid;
+  /* One column exactly as wide as the window: long content wraps instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 18px;
   border-radius: 12px;
@@ -888,7 +1044,6 @@ input.board-title {
 .attachments .hint {
   margin: 0;
   font-size: 13px;
-  white-space: nowrap;
 }
 
 .card-meta {
@@ -1424,6 +1579,19 @@ kbd {
 
   .modal {
     padding: 14px;
+  }
+
+  /* The start and due date one above the other, with the fields lined up. */
+  .modal-dates {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+    gap: 10px 8px;
+  }
+
+  .modal-dates .date {
+    display: contents;
   }
 
   .card-check {

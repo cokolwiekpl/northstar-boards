@@ -63,6 +63,8 @@ if (!cardColumns.includes('due')) db.exec('ALTER TABLE cards ADD COLUMN due TEXT
 if (!cardColumns.includes('done')) db.exec('ALTER TABLE cards ADD COLUMN done INTEGER NOT NULL DEFAULT 0');
 // A deleted card gets a timestamp and can be restored for an hour; after that it is gone for good.
 if (!cardColumns.includes('deleted_at')) db.exec('ALTER TABLE cards ADD COLUMN deleted_at INTEGER');
+// Optional start of a date range ending on the due date; only together with a due date, never after it.
+if (!cardColumns.includes('start')) db.exec('ALTER TABLE cards ADD COLUMN start TEXT');
 
 const listColumns = db.prepare('PRAGMA table_info(lists)').all().map((c) => c.name);
 if (!listColumns.includes('deleted_at')) db.exec('ALTER TABLE lists ADD COLUMN deleted_at INTEGER');

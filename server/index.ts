@@ -140,6 +140,7 @@ interface CardRow {
   title: string;
   description: string;
   label: string | null;
+  start: string | null;
   due: string | null;
   done: number;
   position: number;
@@ -152,7 +153,7 @@ interface ListRow {
   position: number;
 }
 
-const CARD_COLUMNS = 'id, list_id, title, description, label, due, done, position';
+const CARD_COLUMNS = 'id, list_id, title, description, label, start, due, done, position';
 
 const randomId = () => randomBytes(12).toString('base64url');
 
@@ -180,8 +181,8 @@ const between = (position: number, next: number | null) => (next === null ? posi
 async function copyCard(card: CardRow, listId: string, position: number, newTitle: string): Promise<string> {
   const newCardId = randomId();
   db.prepare(
-    'INSERT INTO cards (id, list_id, title, description, label, due, done, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-  ).run(newCardId, listId, newTitle, card.description, card.label, card.due, card.done, position);
+    'INSERT INTO cards (id, list_id, title, description, label, start, due, done, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  ).run(newCardId, listId, newTitle, card.description, card.label, card.start, card.due, card.done, position);
 
   const attachments = db
     .prepare('SELECT id, name, mime, size, created_at FROM attachments WHERE card_id = ? ORDER BY created_at')
@@ -285,19 +286,23 @@ api.get('/boards', (c) =>
   c.json(db.prepare('SELECT id, title, position FROM boards ORDER BY position, created_at').all()),
 );
 
-/** Incomplete cards due on or before the given day, from all boards. */
+/**
+ * Incomplete cards from all boards that need attention on the given day: due on it or earlier,
+ * or with a date range that has already started (the start is never after the due date).
+ */
 api.get('/today', (c) => {
   const day = due(c.req.query('date') ?? null);
   if (!day) throw bad('Missing date');
   return c.json(
     db
       .prepare(
-        `SELECT c.id, c.title, c.due, c.label, b.id AS boardId, b.title AS boardTitle, l.title AS listTitle
+        `SELECT c.id, c.title, c.start, c.due, c.label, b.id AS boardId, b.title AS boardTitle, l.title AS listTitle
          FROM cards c JOIN lists l ON l.id = c.list_id JOIN boards b ON b.id = l.board_id
-         WHERE c.deleted_at IS NULL AND l.deleted_at IS NULL AND c.done = 0 AND c.due IS NOT NULL AND c.due <= ?
+         WHERE c.deleted_at IS NULL AND l.deleted_at IS NULL AND c.done = 0 AND c.due IS NOT NULL
+           AND (c.due <= ? OR c.start <= ?)
          ORDER BY c.due, b.position, l.position, c.position`,
       )
-      .all(day),
+      .all(day, day),
   );
 });
 
@@ -314,7 +319,7 @@ api.get('/lists', (c) => {
     .map((list) => ({ ...list, collapsed: !!list.collapsed }));
   const cards = db
     .prepare(
-      `SELECT c.id, c.list_id AS listId, c.title, c.description, c.label, c.due, c.done, c.position
+      `SELECT c.id, c.list_id AS listId, c.title, c.description, c.label, c.start, c.due, c.done, c.position
        FROM cards c JOIN lists l ON l.id = c.list_id
        WHERE l.deleted_at IS NULL AND c.deleted_at IS NULL ORDER BY c.position`,
     )
@@ -355,7 +360,7 @@ api.get('/boards/:id', (c) => {
     .map((list) => ({ ...list, collapsed: !!list.collapsed }));
   const cards = db
     .prepare(
-      `SELECT c.id, c.list_id AS listId, c.title, c.description, c.label, c.due, c.done, c.position
+      `SELECT c.id, c.list_id AS listId, c.title, c.description, c.label, c.start, c.due, c.done, c.position
        FROM cards c JOIN lists l ON l.id = c.list_id
        WHERE l.board_id = ? AND l.deleted_at IS NULL AND c.deleted_at IS NULL ORDER BY c.position`,
     )
@@ -475,6 +480,7 @@ api.patch('/cards/:id', async (c) => {
   if ('title' in b) fields.title = title(b.title);
   if ('description' in b) fields.description = description(b.description);
   if ('label' in b) fields.label = label(b.label);
+  if ('start' in b) fields.start = due(b.start);
   if ('due' in b) fields.due = due(b.due);
   if ('done' in b) fields.done = flag(b.done);
   if ('position' in b) fields.position = position(b.position);
@@ -482,6 +488,18 @@ api.patch('/cards/:id', async (c) => {
     const listId = id(b.listId);
     if (!db.prepare('SELECT 1 FROM lists WHERE id = ?').get(listId)) throw notFound();
     fields.list_id = listId;
+  }
+  // A date range: the start needs a due date and must not come after it (both may change in one request).
+  if ('start' in fields || 'due' in fields) {
+    const current = db.prepare('SELECT start, due FROM cards WHERE id = ?').get(c.req.param('id')) as
+      | { start: string | null; due: string | null }
+      | undefined;
+    if (!current) throw notFound();
+    const start = 'start' in fields ? fields.start : current.start;
+    const end = 'due' in fields ? fields.due : current.due;
+    if (start !== null && (end === null || start > end)) {
+      throw bad('The start date needs a due date and must not be after it');
+    }
   }
   if (!update('cards', c.req.param('id'), fields)) throw notFound();
   return c.json({ ok: true });

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 import { confirmDialog } from './confirm.tsx';
+import { DateField } from './DateField.tsx';
 import { Description } from './Description.tsx';
 import { useT } from './i18n.ts';
 import { toggleTask } from './markdown.ts';
 import { useBoard } from './store.ts';
 import type { Attachment, Card } from './types.ts';
 import { LABELS } from './types.ts';
-import { formatSize } from './util.ts';
+import { duePatch, formatSize, startPatch } from './util.ts';
 
 const NO_ATTACHMENTS: Attachment[] = [];
 /** Types for which the attachment list shows a thumbnail. */
@@ -178,14 +179,37 @@ export function CardModal({ card, onClose }: { card: Card; onClose: () => void }
             />
             {t.completed}
           </label>
-          <label className="date">
-            {t.dueDate}
-            <input
-              type="date"
-              value={card.due ?? ''}
-              onChange={(e) => updateCard(card.id, { due: e.target.value || null })}
-            />
-          </label>
+          <div className="modal-dates">
+            {/* A start date makes the due date the end of a range. It is always visible, so it can be
+                found, but it can be set only once there is a due date. */}
+            <label className="date" title={card.due ? undefined : t.startNeedsDue}>
+              {t.startDate}
+              <DateField
+                label={t.startDate}
+                value={card.start}
+                max={card.due}
+                rangeStart={card.start}
+                rangeEnd={card.due}
+                disabled={!card.due}
+                title={card.due ? undefined : t.startNeedsDue}
+                onChange={(start) => {
+                  const patch = startPatch(card, start);
+                  if (patch) updateCard(card.id, patch);
+                }}
+              />
+            </label>
+            <label className="date">
+              {t.dueDate}
+              <DateField
+                label={t.dueDate}
+                value={card.due}
+                min={card.start}
+                rangeStart={card.start}
+                rangeEnd={card.due}
+                onChange={(due) => updateCard(card.id, duePatch(card, due))}
+              />
+            </label>
+          </div>
         </div>
 
         <div className="labels" role="group" aria-label={t.label}>
