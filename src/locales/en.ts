@@ -169,8 +169,6 @@ export const en = {
   dueToday: 'Due today',
   inProgress: 'In progress',
   nothingToday: 'Nothing due today, overdue or in progress.',
-  loadCardsFailed: 'Could not load cards.',
-  saveFailed: 'Could not save the change.',
 
   // ---------- "All lists" ----------
   allLists: 'All lists',

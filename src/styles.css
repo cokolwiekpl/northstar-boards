@@ -1401,6 +1401,10 @@ kbd {
   border-radius: 7px;
   background: var(--surface);
   box-shadow: var(--shadow);
+  /* Pressing and holding opens the card menu: no text selection or link preview meanwhile. */
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .today li .card-label {

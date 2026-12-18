@@ -165,8 +165,6 @@ export const pl: Messages = {
   dueToday: 'Dziś',
   inProgress: 'W trakcie',
   nothingToday: 'Nic na dziś, nic zaległego ani w trakcie.',
-  loadCardsFailed: 'Nie udało się wczytać kart.',
-  saveFailed: 'Nie udało się zapisać zmiany.',
 
   // ---------- "All lists" ----------
   allLists: 'Wszystkie listy',
