@@ -28,6 +28,10 @@
  * Dark theme: from the device settings, unless the user picked a theme manually
  * (the data-theme attribute on <html>). CSS cannot share a block between a media
  * query and a selector, so the colours are listed twice: change both places.
+ *
+ * Easy on the eyes: the page is not pure black and the text not pure white (too sharp a
+ * contrast makes letters glow), while the page, the lists and the cards are clearly
+ * different shades, so their edges can be seen without effort.
  */
 :root {
   color-scheme: light dark;
@@ -39,30 +43,30 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #14161b;
-  --surface: #23262e;
-  --column: #1b1e25;
-  --text: #e7e9ee;
-  --muted: #9aa3b2;
-  --border: #343946;
-  --accent: #6f93ff;
+  --bg: #16181d;
+  --surface: #343843;
+  --column: #24272f;
+  --text: #e6e9ee;
+  --muted: #b3bac6;
+  --border: #4d5361;
+  --accent: #8ea9ff;
   --accent-text: #0e1220;
-  --danger: #ff7b6e;
+  --danger: #ff9185;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-lift: 0 10px 24px rgb(0 0 0 / 0.5);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #14161b;
-    --surface: #23262e;
-    --column: #1b1e25;
-    --text: #e7e9ee;
-    --muted: #9aa3b2;
-    --border: #343946;
-    --accent: #6f93ff;
+    --bg: #16181d;
+    --surface: #343843;
+    --column: #24272f;
+    --text: #e6e9ee;
+    --muted: #b3bac6;
+    --border: #4d5361;
+    --accent: #8ea9ff;
     --accent-text: #0e1220;
-    --danger: #ff7b6e;
+    --danger: #ff9185;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-lift: 0 10px 24px rgb(0 0 0 / 0.5);
   }
@@ -536,8 +540,9 @@ input.board-title {
 
 .due-future,
 .due-done {
-  background: color-mix(in srgb, var(--muted) 20%, transparent);
-  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+  /* Between the text and the muted colour: grey, but still easy to read in small type. */
+  color: color-mix(in srgb, var(--text) 60%, var(--muted));
 }
 
 .due-today {
@@ -836,6 +841,8 @@ input.board-title {
 
 .modal {
   width: min(560px, 100%);
+  /* In the dark theme the shadow is invisible: the border keeps the edge visible over the dimmed page. */
+  border: 1px solid var(--border);
   display: grid;
   /* One column exactly as wide as the window: long content wraps instead of widening it. */
   grid-template-columns: minmax(0, 1fr);
