@@ -153,7 +153,16 @@ a {
   color: var(--text);
 }
 
-.ghost.danger:hover {
+/* Deleting looks the same everywhere: red text, and a light red background on hover. */
+.ghost.danger,
+.menu button.danger {
+  color: var(--danger);
+}
+
+.ghost.danger:hover,
+.menu button.danger:hover,
+.icon.danger:hover {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
   color: var(--danger);
 }
 
@@ -585,18 +594,9 @@ input.board-title {
   background: color-mix(in srgb, var(--text) 9%, transparent);
 }
 
-/* Removing a date (under the date fields): centred, and red on hover. */
+/* Removing a date, under the date fields: centred (its colours are those of any deletion). */
 .menu button.menu-clear {
   text-align: center;
-}
-
-.menu button.menu-clear:hover {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
-  color: var(--danger);
-}
-
-.menu button.danger {
-  color: var(--danger);
 }
 
 .menu hr {

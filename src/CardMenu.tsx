@@ -140,12 +140,12 @@ export function CardMenu({ card, x, y, onClose, onOpen }: Props) {
         />
       </label>
       {card.start && (
-        <button role="menuitem" className="menu-clear" onClick={act(() => updateCard(card.id, { start: null }))}>
+        <button role="menuitem" className="menu-clear danger" onClick={act(() => updateCard(card.id, { start: null }))}>
           {t.removeStart}
         </button>
       )}
       {card.due && (
-        <button role="menuitem" className="menu-clear" onClick={act(() => updateCard(card.id, duePatch(card, null)))}>
+        <button role="menuitem" className="menu-clear danger" onClick={act(() => updateCard(card.id, duePatch(card, null)))}>
           {t.removeDue}
         </button>
       )}

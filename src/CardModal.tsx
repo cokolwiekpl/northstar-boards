@@ -150,7 +150,7 @@ export function CardModal({ card, onClose }: { card: Card; onClose: () => void }
                   <span className="hint">{formatSize(a.size)}</span>
                   <button
                     type="button"
-                    className="icon"
+                    className="icon danger"
                     aria-label={t.deleteFileAria(a.name)}
                     title={t.deleteFile}
                     onClick={async () => {

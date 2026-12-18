@@ -4,7 +4,7 @@ import { confirmDialog } from './confirm.tsx';
 import { tr, useT } from './i18n.ts';
 import { InlineEdit } from './InlineEdit.tsx';
 import { useBoard } from './store.ts';
-import { TopBar } from './TopBar.tsx';
+import { TopBar, useSettingsMenu } from './TopBar.tsx';
 import { dueSignature, Workspace } from './Workspace.tsx';
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
 /** A board page: the top bar with the board's actions and filters, and its lists. */
 export function BoardView({ boardId, initialCardId }: Props) {
   const t = useT();
+  const settings = useSettingsMenu();
   const { scope, board, cards, missing, hideDone, query } = useBoard();
   const search = useRef<HTMLInputElement>(null);
   const shortenUrl = useRef(Boolean(initialCardId));
@@ -95,6 +96,8 @@ export function BoardView({ boardId, initialCardId }: Props) {
           items: [
             { label: t.duplicateBoard, onSelect: duplicateBoard },
             { label: t.deleteBoard, onSelect: deleteBoard, danger: true, separated: true },
+            // Below the board's own actions, the same settings as on the other pages.
+            ...settings.items.map((item, i) => (i === 0 ? { ...item, separated: true } : item)),
           ],
         }}
       >
